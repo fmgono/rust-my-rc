@@ -1,5 +1,7 @@
 fn main() {
-    println!("Hello, world!");
+    let my_ptr = my_smart_pointer::MyRc::new(String::from("Hello, Rust!"));
+    let b = my_ptr.clone();
+    println!("Initital count: {}", my_ptr.strong_count());
 }
 
 mod my_smart_pointer {
@@ -17,7 +19,7 @@ mod my_smart_pointer {
     }
 
     impl<T> MyRc<T> {
-        fn new(d: T) -> Self {
+        pub fn new(d: T) -> Self {
             let inner = RcInner {
                 data: d,
                 ref_counter: 1,
@@ -39,6 +41,21 @@ mod my_smart_pointer {
             let data = unsafe { self.ptr.as_ref() };
 
             data.ref_counter
+        }
+    }
+
+    impl<T> Clone for MyRc<T> {
+        fn clone(&self) -> Self {
+            unsafe {
+                let ptr = self.ptr.as_ptr();
+
+                (*ptr).ref_counter += 1;
+
+                MyRc {
+                    ptr: self.ptr,
+                    _marker: PhantomData,
+                }
+            }
         }
     }
 }
