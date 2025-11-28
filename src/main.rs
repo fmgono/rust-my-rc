@@ -1,8 +1,21 @@
 fn main() {
-    let my_ptr = my_smart_pointer::MyRc::new(String::from("Hello, Rust!"));
-    let b = my_ptr.clone();
-    println!("Initital count: {}", my_ptr.strong_count());
-}
+    println!("1. Creating MyRc");
+    let a = my_smart_pointer::MyRc::new(String::from("Rust Magic"));
+    println!("   > Count: {}", a.strong_count());
+
+    {
+        println!("2. Cloning 'a' into 'b'");
+        let b = a.clone();
+        println!("   > Count: {}", a.strong_count());
+
+        println!("3. 'b' is about to go out of scope...");
+    } // 'b' dies here. Drop should run and decrement count.
+
+    println!("4. Back to outer scope");
+    println!("   > Count: {}", a.strong_count());
+
+    println!("5. 'a' is about to go out of scope...");
+} // 'a' dies here. Count hits 0. Heap memory deleted.
 
 mod my_smart_pointer {
     use std::marker::PhantomData;
@@ -55,6 +68,21 @@ mod my_smart_pointer {
                     ptr: self.ptr,
                     _marker: PhantomData,
                 }
+            }
+        }
+    }
+
+    impl<T> Drop for MyRc<T> {
+        fn drop(&mut self) -> () {
+            unsafe {
+                let ptr = self.ptr.as_ptr();
+
+                (*ptr).ref_counter -= 1;
+
+                if ((*ptr).ref_counter == 0) {
+                    let box_heap = Box::from_raw(ptr);
+                }
+                ()
             }
         }
     }
